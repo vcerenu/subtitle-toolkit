@@ -570,7 +570,7 @@ def rewrite_possessives(text):
 
 
 # --- translate whole sentences, not isolated lines ---------------------------
-# Google translates each line without context: "We're" / "saved!" becomes
+# The engine translates each line without context: "We're" / "saved!" becomes
 # "Eran" / "salvado!".  To avoid that, the lines that make up one sentence are
 # joined before translating, and the translation is then split back over the
 # same lines (same timings), cutting on word boundaries.
@@ -1154,7 +1154,7 @@ def load_person_names(path):
     """Add the names from a 'names.txt' file (one per line).
 
     Each series can list its characters without touching the code: this
-    removes the article Google sometimes adds ("el Naruto" -> "Naruto").
+    removes the article the engine sometimes adds ("el Naruto" -> "Naruto").
     Returns how many new names were added.
     """
     global _ART_NAME

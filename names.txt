@@ -4,7 +4,7 @@
 #  One name per line. Lines starting with # are ignored.
 #
 #  Names listed here are protected during translation and the script also
-#  removes an article that Google sometimes adds in front of them
+#  removes an article that the engine sometimes adds in front of them
 #  ("el Alberto" -> "Alberto").
 #
 #  This is a quick list for characters. For sects, places, techniques and

@@ -98,8 +98,8 @@ below the Chinese hardsub.
   - If `ffmpeg` is in `PATH`, it is used directly.
   - If the `FFMPEG` environment variable points to an executable, that is used.
   - Otherwise the script tries to install `imageio-ffmpeg` automatically.
-- **Internet connection**: translation uses the selected engine (the public
-  Google Translate endpoint by default).
+- **Internet connection**: translation sends the text to the selected engine
+  (`GT` by default; see [Translation engines](#translation-engines)).
 - **Windows** for the `.cmd` launchers. The Python scripts also run on Linux and
   macOS.
 

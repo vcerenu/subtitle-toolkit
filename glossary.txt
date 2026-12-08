@@ -23,6 +23,6 @@
 #  Divine Throne = Trono Divino
 #
 #  Tip: if a name must stay exactly as written, put the same text on both
-#  sides. The glossary protects it with a placeholder so Google cannot
+#  sides. The glossary protects it with a placeholder so the engine cannot
 #  translate it.
 # ===========================================================================

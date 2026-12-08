@@ -20,7 +20,7 @@ subtitle was.
 
 ## Can I translate to a language that is not in the table?
 
-Any ISO code is passed through. If Google supports it, it works. If not, the run
+Any ISO code is passed through. If the engine supports it, it works. If not, the run
 stops with an error and does not save a partial file.
 
 ## Can I process several series with the same folder?
@@ -28,7 +28,7 @@ stops with an error and does not save a partial file.
 Yes. Either copy the folder once per series, or change `languages.txt`,
 `glossary.txt`, `names.txt` and `corrections.txt` between series.
 
-## Can I redo the text without calling Google again?
+## Can I redo the text without calling the API again?
 
 Yes. Edit the glossary or corrections and run:
 
@@ -53,7 +53,7 @@ Add `--force` to rebuild ones that already exist.
 No. It translates one track. With `--mux`, the new MKV keeps every original
 track and appends the translated subtitle at the end.
 
-## What happens if Google stops responding?
+## What happens if the translation service stops responding?
 
 The run aborts with exit code `3` and does not write a partial SRT. In batch
 mode the batch stops and keeps finished episodes. Run it again later.
@@ -76,14 +76,23 @@ commands directly on other systems.
 
 ## Does it need an API key?
 
-No. It uses the public Google Translate endpoint, which needs no key. It can be
-rate-limited or stop responding, hence the abort behaviour.
+Only for some engines. The default `GT` uses the public Google Translate
+endpoint and needs no key. `DLA` (DeepL) and `CTA` (Google Cloud Translation)
+require `TRANSLATE_API_KEY`. `LT` (LibreTranslate) accepts an optional key.
 
 ## Can I use a different translation service?
 
-Not without editing the code. The translation function is isolated in
-`mkv2subs.py`; you can replace it with another service that accepts a list of
-strings and returns a list of translations.
+Yes, without editing the code. Set `TRANSLATE_ENGINE` to `GT`, `LT`, `DLA` or
+`CTA` and, when needed, `TRANSLATE_API_KEY`. A self-hosted LibreTranslate instance
+is selected with `TRANSLATE_URL`. See
+[`translation-engines.md`](translation-engines.md).
+
+## Is the default engine legal to use?
+
+`GT` is an unofficial Google endpoint. It is free but automated use may conflict
+with Google's terms of service and it can be rate-limited or blocked. For a
+supported setup use `CTA`, `DLA` or a self-hosted `LT`. See
+[`../DISCLAIMER.md`](../DISCLAIMER.md).
 
 ## Can it translate image-based subtitles?
 
@@ -112,5 +121,8 @@ grammar polish; other languages receive only language-neutral cleanup.
 
 ## Can I use the tool commercially?
 
-The code is MIT licensed. The translation is provided by Google's public
-endpoint; check Google's terms for your use case.
+The code is MIT licensed, so the software itself can be used commercially. The
+translation service and the source material have their own rules: check the
+terms of the selected engine (`GT` is unofficial; `DLA`/`CTA` have paid plans)
+and make sure you have the rights to the videos and subtitles you process. See
+[`../DISCLAIMER.md`](../DISCLAIMER.md).

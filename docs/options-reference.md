@@ -106,6 +106,18 @@ python convert_to_ass.py [FOLDER] [options]
 
 Any other ISO code is passed through unchanged.
 
+## Environment variables
+
+| Variable | Values | Default | What it does |
+|---|---|---|---|
+| `TRANSLATE_ENGINE` | `GT`, `LT`, `DLA`, `CTA` | `GT` | Translation service. |
+| `TRANSLATE_API_KEY` | key text | empty | Required for `DLA` and `CTA`; optional for `LT`. |
+| `TRANSLATE_URL` | URL | engine default | Override the service URL (self-hosted LT, proxy, tests). |
+
+`GT` is the unofficial Google Translate endpoint. `LT` is LibreTranslate, `DLA`
+is the DeepL API and `CTA` is Google Cloud Translation. See
+[`translation-engines.md`](translation-engines.md).
+
 ## Accepted configuration keys
 
 | File | Key | Meaning |
@@ -132,4 +144,4 @@ Any other ISO code is passed through unchanged.
 | `0` | all | Success. |
 | `1` | `mkv2subs.py` | Handled error (no file, no tracks, no dialogue, bad track...). |
 | `2` | Python scripts | Invalid arguments. |
-| `3` | `mkv2subs.py` | Translation API failure; no partial SRT written. |
+| `3` | `mkv2subs.py` | Translation API failure or rejected API key; no partial SRT written. |

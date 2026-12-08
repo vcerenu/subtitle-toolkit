@@ -109,7 +109,7 @@ python mkv2subs.py "video.mkv"
 
 ## Unsupported codes
 
-Any other ISO code is passed through unchanged. If Google Translate does not
+Any other ISO code is passed through unchanged. If the translation engine does not
 support it, the translation call fails and the run stops with exit code `3`
 (unless `--max-failures 0` is used). No partial SRT is written.
 

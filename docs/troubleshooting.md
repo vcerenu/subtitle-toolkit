@@ -60,15 +60,45 @@ See [track-selection.md](track-selection.md).
 
 ## Translation stops with exit code `3`
 
-Google Translate stopped responding or rate-limited the requests.
+The selected engine stopped responding, rate-limited the requests or rejected
+the key.
 
 - Wait a few minutes and run again.
 - Finished episodes are kept; the batch skips them.
 - Reduce concurrency: `--workers 1`.
 - Increase retries: `--retries 6`.
 - Only if you accept untranslated lines: `--max-failures 0`.
+- If the message mentions `TRANSLATE_API_KEY`, see the next section.
 
 No partial SRT is written when the run aborts.
+
+## `needs an API key`
+
+`DLA` and `CTA` require `TRANSLATE_API_KEY`. Set it in the same window before
+running the script:
+
+```powershell
+$env:TRANSLATE_ENGINE = "DLA"
+$env:TRANSLATE_API_KEY = "your-key"
+```
+
+`LT` needs a key only when the instance asks for one. A `401` or `403` response
+means the key is missing, wrong or not allowed for that endpoint.
+
+## `HTTP 401` or `HTTP 403`
+
+- Check that `TRANSLATE_API_KEY` belongs to the engine you selected.
+- For `CTA`, the key must allow server-side use (not restricted to HTTP
+  referrers) and the Cloud Translation API must be enabled for the project.
+- For `DLA`, free keys end in `:fx`; the script picks the free or pro host from
+  that suffix.
+- For `LT`, check `TRANSLATE_URL`; a self-hosted instance may not need a key,
+  while the public one may.
+
+## `Unknown TRANSLATE_ENGINE`
+
+Only `GT`, `LT`, `DLA` and `CTA` are accepted, in any case. Remove spaces and
+typos. See [`translation-engines.md`](translation-engines.md).
 
 ## Names are translated or changed
 

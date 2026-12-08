@@ -110,7 +110,7 @@ Rules:
 - One name per line.
 - Lines starting with `#` are ignored.
 - Names are protected during translation.
-- The script also removes an article that Google sometimes adds in front of a
+- The script also removes an article that the engine sometimes adds in front of a
   name (`el Naruto` -> `Naruto`).
 
 Use `glossary.txt` for anything that is not a character name.
@@ -153,7 +153,7 @@ Use it for repeated mistakes that the glossary cannot express:
 4. Translate one episode.
 5. Watch it and note mistakes.
 6. Add rules to `corrections.txt` or terms to `glossary.txt`.
-7. Run `reapply_glossary.py` to apply them without calling Google again.
+7. Run `reapply_glossary.py` to apply them without translating again.
 8. When the episode looks right, run the batch for the rest of the season.
 
 ## Example folder

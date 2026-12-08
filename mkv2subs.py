@@ -15,6 +15,7 @@ through imageio-ffmpeg) and an internet connection to translate.
 """
 
 import argparse
+import html
 import json
 import os
 import re
@@ -300,25 +301,183 @@ class TranslationError(RuntimeError):
     """The translation API did not respond or returned an error."""
 
 
-def google_translate_one(text, src="en", dst="es"):
-    url = "https://translate.googleapis.com/translate_a/single?" + urllib.parse.urlencode(
-        {"client": "gtx", "sl": src, "tl": dst, "dt": "t", "q": text}
-    )
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+class ApiKeyError(TranslationError):
+    """The service rejected the request because the API key is missing or wrong."""
+
+
+# ----------------------------------------------------------------------------
+# Translation engines
+#
+# TRANSLATE_ENGINE selects the backend:
+#   GT  Google Translate, unofficial public endpoint (default, no key)
+#   LT  LibreTranslate, self-hosted or public instance
+#   DLA DeepL API (needs TRANSLATE_API_KEY)
+#   CTA Google Cloud Translation API v2 (needs TRANSLATE_API_KEY)
+#
+# TRANSLATE_API_KEY holds the key for the engines that need one.
+# TRANSLATE_URL optionally overrides the service URL (self-hosted LT, proxies,
+# regional endpoints or tests).
+# ----------------------------------------------------------------------------
+
+ENGINE_NAMES = {
+    "GT": "Google Translate (unofficial public endpoint)",
+    "LT": "LibreTranslate",
+    "DLA": "DeepL API",
+    "CTA": "Google Cloud Translation API",
+}
+
+ENGINES_REQUIRING_KEY = ("DLA", "CTA")
+
+
+def translation_engine():
+    """Return the validated engine name from TRANSLATE_ENGINE (default GT)."""
+    name = (os.environ.get("TRANSLATE_ENGINE") or "GT").strip().upper()
+    if name not in ENGINE_NAMES:
+        raise TranslationError(
+            f"Unknown TRANSLATE_ENGINE={name!r}. "
+            f"Use one of: {', '.join(ENGINE_NAMES)}."
+        )
+    return name
+
+
+def translation_api_key():
+    return (os.environ.get("TRANSLATE_API_KEY") or "").strip()
+
+
+def translation_url(default):
+    return (os.environ.get("TRANSLATE_URL") or "").strip() or default
+
+
+def require_api_key(engine):
+    """Stop with a clear message when the chosen engine needs a missing key."""
+    if engine in ENGINES_REQUIRING_KEY and not translation_api_key():
+        sys.exit(
+            f"[ERROR] TRANSLATE_ENGINE={engine} ({ENGINE_NAMES[engine]}) needs an API key.\n"
+            f"        Set the TRANSLATE_API_KEY environment variable and try again.\n"
+            f"        Example: $env:TRANSLATE_API_KEY = \"your-key\"   (PowerShell)\n"
+            f"                 set TRANSLATE_API_KEY=your-key           (cmd.exe)"
+        )
+
+
+def _http_json(url, payload=None, headers=None):
+    """POST (or GET) a URL and return the decoded JSON body."""
+    hdrs = {"User-Agent": "subtitle-toolkit/1.0"}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        hdrs["Content-Type"] = "application/json"
+    if headers:
+        hdrs.update(headers)
+
+    req = urllib.request.Request(url, data=data, headers=hdrs)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             raw = r.read().decode("utf-8")
     except urllib.error.HTTPError as e:
-        raise TranslationError(f"HTTP {e.code}") from e
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", "replace")[:300].strip()
+        except OSError:
+            pass
+        if e.code in (401, 403):
+            raise ApiKeyError(
+                f"HTTP {e.code}: the service rejected the request. "
+                f"If this engine uses an API key, check TRANSLATE_API_KEY; "
+                f"otherwise check TRANSLATE_URL."
+            ) from e
+        raise TranslationError(f"HTTP {e.code}" + (f": {detail}" if detail else "")) from e
     except urllib.error.URLError as e:
         raise TranslationError(f"no connection ({e.reason})") from e
     except (TimeoutError, OSError) as e:
         raise TranslationError(f"timeout or connection error ({e})") from e
     try:
-        data = json.loads(raw)
+        return json.loads(raw)
+    except ValueError as e:
+        raise TranslationError("invalid response (not JSON)") from e
+
+
+def gt_translate_one(text, src="en", dst="es"):
+    """Google Translate unofficial endpoint (default engine)."""
+    base = translation_url("https://translate.googleapis.com/translate_a/single")
+    sep = "&" if "?" in base else "?"
+    url = base + sep + urllib.parse.urlencode(
+        {"client": "gtx", "sl": src, "tl": dst, "dt": "t", "q": text}
+    )
+    data = _http_json(url)
+    try:
         return "".join(seg[0] for seg in data[0] if seg and seg[0]) or None
-    except (ValueError, TypeError, KeyError, IndexError) as e:
+    except (TypeError, KeyError, IndexError) as e:
         raise TranslationError(f"invalid response ({type(e).__name__})") from e
+
+
+def lt_translate_one(text, src="en", dst="es"):
+    """LibreTranslate (public instance or self-hosted)."""
+    url = translation_url("https://libretranslate.com/translate")
+    payload = {"q": text, "source": src, "target": dst, "format": "text"}
+    key = translation_api_key()
+    if key:
+        payload["api_key"] = key
+    data = _http_json(url, payload)
+    try:
+        return data["translatedText"]
+    except (TypeError, KeyError) as e:
+        raise TranslationError("invalid response from LibreTranslate") from e
+
+
+def deepl_target(dst):
+    """DeepL wants regional target codes for some languages."""
+    dst = (dst or "").lower()
+    return {"en": "EN-US", "pt": "PT-PT", "zh": "ZH"}.get(dst, dst.upper())
+
+
+def dla_translate_one(text, src="en", dst="es"):
+    """DeepL API (free keys end in ':fx', pro keys do not)."""
+    key = translation_api_key()
+    default = ("https://api-free.deepl.com/v2/translate" if key.endswith(":fx")
+               else "https://api.deepl.com/v2/translate")
+    url = translation_url(default)
+    payload = {
+        "text": [text],
+        "source_lang": (src or "en").upper(),
+        "target_lang": deepl_target(dst),
+    }
+    data = _http_json(url, payload, {"Authorization": f"DeepL-Auth-Key {key}"})
+    try:
+        return data["translations"][0]["text"]
+    except (TypeError, KeyError, IndexError) as e:
+        raise TranslationError("invalid response from DeepL") from e
+
+
+def cta_translate_one(text, src="en", dst="es"):
+    """Google Cloud Translation API v2."""
+    base = translation_url("https://translation.googleapis.com/language/translate/v2")
+    sep = "&" if "?" in base else "?"
+    url = f"{base}{sep}key={urllib.parse.quote(translation_api_key())}"
+    payload = {"q": text, "source": src, "target": dst, "format": "text"}
+    data = _http_json(url, payload)
+    try:
+        out = data["data"]["translations"][0]["translatedText"]
+    except (TypeError, KeyError, IndexError) as e:
+        raise TranslationError("invalid response from Google Cloud Translation") from e
+    return html.unescape(out)
+
+
+_ENGINE_FUNCS = {
+    "GT": gt_translate_one,
+    "LT": lt_translate_one,
+    "DLA": dla_translate_one,
+    "CTA": cta_translate_one,
+}
+
+
+def translate_one(text, src="en", dst="es"):
+    """Translate one sentence with the engine selected by TRANSLATE_ENGINE."""
+    return _ENGINE_FUNCS[translation_engine()](text, src, dst)
+
+
+def google_translate_one(text, src="en", dst="es"):
+    """Backward-compatible alias for the GT engine."""
+    return gt_translate_one(text, src, dst)
 
 
 class Glossary:
@@ -566,7 +725,7 @@ def translate_cues(cues, src="en", dst="es", glossary=None, workers=6,
     lock = threading.Lock()
     stop = threading.Event()
     failures = []
-    seguidos = [0]
+    consecutive = [0]
 
     def work(g):
         nonlocal done
@@ -579,13 +738,19 @@ def translate_cues(cues, src="en", dst="es", glossary=None, workers=6,
             if stop.is_set():
                 return
             try:
-                out = google_translate_one(pt, src, dst)
+                out = translate_one(pt, src, dst)
+            except ApiKeyError as e:
+                last_error = e
+                with lock:
+                    failures.append((g, str(e)))
+                    stop.set()
+                return
             except TranslationError as e:
                 last_error = e
                 with lock:
-                    seguidos[0] += 1
-                    if max_failures > 0 and seguidos[0] >= max_failures:
-                        failures.append((g, f"{max_failures} failures seguidos: {e}"))
+                    consecutive[0] += 1
+                    if max_failures > 0 and consecutive[0] >= max_failures:
+                        failures.append((g, f"{max_failures} failures in a row: {e}"))
                         stop.set()
                 if stop.is_set() and max_failures > 0:
                     return
@@ -594,9 +759,9 @@ def translate_cues(cues, src="en", dst="es", glossary=None, workers=6,
                 continue
 
             with lock:
-                seguidos[0] = 0
+                consecutive[0] = 0
             if not out:
-                last_error = TranslationError("respuesta vacia")
+                last_error = TranslationError("empty response")
                 time.sleep(0.5 * (attempt + 1))
                 continue
 
@@ -627,7 +792,7 @@ def translate_cues(cues, src="en", dst="es", glossary=None, workers=6,
             if results[k]:
                 continue
             try:
-                solo = google_translate_one(originals[k], src, dst)
+                solo = translate_one(originals[k], src, dst)
             except TranslationError as e:
                 if max_failures > 0:
                     with lock:
@@ -647,6 +812,8 @@ def translate_cues(cues, src="en", dst="es", glossary=None, workers=6,
 
     if stop.is_set() or failures:
         motivo = failures[0][1] if failures else "the API is not responding"
+        if any("TRANSLATE_API_KEY" in str(m) for _, m in failures):
+            raise ApiKeyError(motivo)
         raise TranslationError(
             f"translation stopped because the API failed ({motivo}). "
             f"No partial subtitle was saved."
@@ -1208,7 +1375,17 @@ def find_config(folder, *names):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Create translated subtitles from the subtitle track of an MKV.")
+    ap = argparse.ArgumentParser(
+        description="Create translated subtitles from the subtitle track of an MKV.",
+        epilog=(
+            "translation engines (environment variables):\n"
+            "  TRANSLATE_ENGINE=GT|LT|DLA|CTA   GT is the default (unofficial Google endpoint)\n"
+            "  TRANSLATE_API_KEY=...            required for DLA and CTA, optional for LT\n"
+            "  TRANSLATE_URL=...                override the service URL (self-hosted LT, proxy)\n"
+            "See docs/translation-engines.md for setup and terms of use."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     ap.add_argument("video", help=".mkv (or .mp4) file")
     ap.add_argument("--mux", action="store_true", help="also create an MKV with the new subtitle muxed in")
     ap.add_argument("--stream", type=int, help="absolute index of the subtitle track to use")
@@ -1232,6 +1409,14 @@ def main():
     ap.add_argument("--max-failures", dest="max_failures", type=int, default=6,
                     help="stop after N consecutive API failures (0 = never stop; default: 6)")
     args = ap.parse_args()
+
+    try:
+        engine = translation_engine()
+    except TranslationError as e:
+        sys.exit(f"[ERROR] {e}")
+    print(f"engine: {engine} - {ENGINE_NAMES[engine]}")
+    if not args.list_tracks:
+        require_api_key(engine)
 
     video = Path(args.video).expanduser().resolve()
     if not video.is_file():
@@ -1318,6 +1503,12 @@ def main():
                             max(1, args.workers),
                             max(0, args.max_failures),
                             max(1, args.retries))
+    except ApiKeyError as e:
+        print()
+        print(f"[ERROR] {e}")
+        print("No .srt was written. If the engine uses a key, set TRANSLATE_API_KEY; "
+              "otherwise check TRANSLATE_URL.")
+        sys.exit(3)
     except TranslationError as e:
         print()
         print(f"[ERROR] {e}")

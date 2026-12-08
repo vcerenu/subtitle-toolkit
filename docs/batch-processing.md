@@ -58,7 +58,7 @@ SRT files exist but the ASS files were deleted.
 
 ## Translation API failure
 
-If Google stops responding:
+If the selected engine stops responding or rejects the key:
 
 - `mkv2subs.py` aborts without writing a partial SRT and exits with code `3`.
 - The batch stops immediately.

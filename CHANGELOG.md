@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0 - 2026-12-08
+
+### Translation engines
+
+- Select the translation service with `TRANSLATE_ENGINE`: `GT` (default,
+  unofficial Google endpoint), `LT` (LibreTranslate), `DLA` (DeepL API) and
+  `CTA` (Google Cloud Translation API).
+- `TRANSLATE_API_KEY` is required for `DLA` and `CTA`; the run stops with a
+  clear message before touching the video when it is missing.
+- `TRANSLATE_URL` overrides the service URL for self-hosted LibreTranslate,
+  proxies and tests.
+- `401`/`403` responses abort immediately with a key-specific message instead of
+  retrying.
+- `GT` remains the default and keeps working exactly as before.
+
+### Documentation
+
+- New `docs/translation-engines.md` with setup for every engine.
+- New `DISCLAIMER.md` covering service terms and content copyright.
+- README, options reference, FAQ and troubleshooting updated.
+
+### Batch
+
+- Muxed outputs (`name.es.mkv`, ...) are skipped only when the original
+  `name.mkv` is still in the folder.
+
 ## 1.0.0 - 2026-12-05
 
 First public release.

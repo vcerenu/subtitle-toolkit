@@ -6,7 +6,8 @@ the burned-in text** instead of covering it.
 
 The toolkit was built for Chinese animated series that ship with an English
 soft-subtitle track placed under a burned-in Chinese hardsub, but it works with
-any series and any source/target language supported by Google Translate.
+any series and any source/target language supported by the selected translation
+engine.
 
 ---
 
@@ -19,6 +20,7 @@ any series and any source/target language supported by Google Translate.
 - [Quick start](#quick-start)
 - [Repository layout](#repository-layout)
 - [How it works](#how-it-works)
+- [Translation engines](#translation-engines)
 - [Options reference](docs/options-reference.md)
 - [Command reference](#command-reference)
   - [`mkv2subs.py`](#mkv2subspy)
@@ -39,6 +41,7 @@ any series and any source/target language supported by Google Translate.
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Limitations](#limitations)
+- [Responsible use](#responsible-use)
 - [License](#license)
 
 ---
@@ -95,8 +98,8 @@ below the Chinese hardsub.
   - If `ffmpeg` is in `PATH`, it is used directly.
   - If the `FFMPEG` environment variable points to an executable, that is used.
   - Otherwise the script tries to install `imageio-ffmpeg` automatically.
-- **Internet connection**: translation uses the public Google Translate
-  endpoint.
+- **Internet connection**: translation uses the selected engine (the public
+  Google Translate endpoint by default).
 - **Windows** for the `.cmd` launchers. The Python scripts also run on Linux and
   macOS.
 
@@ -177,10 +180,12 @@ subtitle-toolkit/
 ├── corrections.txt          Fine fixes: "wrong => correct".
 ├── requirements.txt         Optional Python dependency.
 ├── LICENSE                  MIT license.
+├── DISCLAIMER.md            Responsible use, services and content copyright.
 ├── README.md                This file.
 └── docs/
     ├── README.md            Documentation index.
     ├── options-reference.md Every option and accepted value in one page.
+    ├── translation-engines.md GT, LT, DLA, CTA, keys and terms of use.
     ├── installation.md      Install Python, ffmpeg and the toolkit.
     ├── configuration.md     All configuration files and precedence.
     ├── languages.md         Full language table and examples.
@@ -239,7 +244,8 @@ becoming `Long Hao Chen` or being translated as a normal phrase.
 
 ### 6. Translate
 
-The text is sent to the public Google Translate endpoint. Each sentence is
+The text is sent to the engine selected by `TRANSLATE_ENGINE` (see
+[Translation engines](#translation-engines)). Each sentence is
 retried up to `--retries` times (default 4). If `--max-failures` consecutive
 sentences fail (default 6), the run aborts **without writing a partial file**.
 With `--max-failures 0`, the old tolerant behaviour is used: failed lines keep
@@ -256,6 +262,51 @@ languages only receive language-neutral cleanup.
 - `.srt` with the translated text.
 - `.ass` with the original header and the most-used dialogue style.
 - `.mkv` (optional) with the new subtitle muxed at the end.
+
+---
+
+## Translation engines
+
+The text can be sent to four services. Choose one with the `TRANSLATE_ENGINE`
+environment variable; the default is `GT`.
+
+| Value | Engine | `TRANSLATE_API_KEY` | Cost | Notes |
+|---|---|---|---|---|
+| `GT` | Google Translate, unofficial endpoint | Not used | Free | Default; may conflict with Google's terms of service |
+| `LT` | LibreTranslate | Optional | Free (self-hosted) | Public instance or `TRANSLATE_URL` |
+| `DLA` | DeepL API | **Required** | Free tier + paid | Free keys end in `:fx` |
+| `CTA` | Google Cloud Translation API | **Required** | Paid, monthly credit | Official Google API |
+
+```powershell
+# Default (GT)
+python mkv2subs.py "Episode 01.mkv"
+
+# DeepL
+$env:TRANSLATE_ENGINE = "DLA"
+$env:TRANSLATE_API_KEY = "your-key"
+python mkv2subs.py "Episode 01.mkv" --to pt
+
+# Self-hosted LibreTranslate
+$env:TRANSLATE_ENGINE = "LT"
+$env:TRANSLATE_URL = "http://127.0.0.1:5000/translate"
+python mkv2subs.py "Episode 01.mkv"
+
+# Google Cloud Translation
+$env:TRANSLATE_ENGINE = "CTA"
+$env:TRANSLATE_API_KEY = "your-google-key"
+python mkv2subs.py "Episode 01.mkv"
+```
+
+`DLA` and `CTA` stop before reading the video when the key is missing, with a
+message telling you to set `TRANSLATE_API_KEY`. `LT` accepts an optional key and
+stops with the same kind of message if the instance rejects it. No partial
+subtitle is written on failure.
+
+`TRANSLATE_URL` overrides the service URL for self-hosted instances, proxies or
+tests. Keys are never written to disk.
+
+Full setup, quotas, privacy and legal notes:
+[`docs/translation-engines.md`](docs/translation-engines.md).
 
 ---
 
@@ -437,7 +488,7 @@ Notes:
   `--to es` creates `.es.srt` / `.es.ass`, `--to pt` creates `.pt.srt` / `.pt.ass`.
 - The muxed track is labelled with the proper 3-letter code and a native language
   name.
-- Any other ISO code is passed through unchanged. If Google does not support it,
+- Any other ISO code is passed through unchanged. If the engine does not support it,
   translation will fail and the run will stop.
 
 More: [`docs/languages.md`](docs/languages.md).
@@ -619,7 +670,7 @@ More: [`docs/batch-processing.md`](docs/batch-processing.md).
 | `0` | Success. |
 | `1` | File not found, no subtitle tracks, no dialogue, bad track selection, or another handled error. |
 | `2` | Invalid command-line arguments (argparse). |
-| `3` | Translation API failed and the run was aborted. No partial SRT was written. |
+| `3` | Translation API failed or rejected the key and the run was aborted. No partial SRT was written. |
 
 `reapply_glossary.py` and `convert_to_ass.py` return `0` on completion; per-file
 errors are printed and counted.
@@ -635,7 +686,7 @@ The `.cmd` launchers pause at the end so the window stays open.
 | `ffmpeg not found` | Install ffmpeg and add it to `PATH`, set the `FFMPEG` variable, or run `python -m pip install imageio-ffmpeg`. |
 | `The file has no subtitle tracks.` | The MKV has no text subtitle track. This toolkit cannot OCR image-based subtitles. |
 | `No dialogue text found...` | The chosen track only contains signs or drawings. Use `--list-tracks` and `--stream N`. |
-| Translation stops with exit code `3` | Google stopped responding. Wait and run again; finished episodes are kept. Use `--max-failures 0` only if you accept untranslated lines. |
+| Translation stops with exit code `3` | The service stopped responding, rate-limited or rejected the key. Wait and run again; finished episodes are kept. Use `--max-failures 0` only if you accept untranslated lines. |
 | Names are translated or changed | Add them to `names.txt` and `glossary.txt`, then run `reapply_glossary.py`. |
 | Subtitle covers the Chinese hardsub | You are watching the `.srt`. Watch the `.ass` or the muxed `.mkv`. |
 | Wrong language track chosen | Use `--list-tracks`, then `--stream N` or `--track-title TEXT`. |
@@ -658,14 +709,14 @@ Yes. The `.ass` header and dialogue style are copied from the original subtitle
 track. If the original is SRT, a fallback style sized to the video is generated.
 
 **Can I translate to a language not in the table?**
-Any ISO code is passed through. If Google supports it, it works; if not, the run
+Any ISO code is passed through. If the engine supports it, it works; if not, the run
 stops with an error.
 
 **Can I process several series?**
 Yes. Copy the whole folder once per series, or keep one folder and switch
 `languages.txt` / `glossary.txt` per series.
 
-**Can I redo only the text without calling Google again?**
+**Can I redo only the text without translating again?**
 Yes: edit the glossary or corrections and run `reapply_glossary.py`.
 
 **Can I rebuild only the `.ass` files?**
@@ -690,12 +741,28 @@ the rest of the season will be much more consistent.
 - Only **text** subtitle tracks (ASS, SSA, SRT, mov_text) are supported. Image
   subtitles (PGS, VobSub) would need OCR and are not handled.
 - One subtitle track is translated at a time.
-- The public Google Translate endpoint is unofficial and can rate-limit or stop
-  responding. The abort-on-failure behaviour exists to avoid saving English text
-  as if it were a translation.
+- The `GT` endpoint is unofficial and can rate-limit or stop responding; `DLA`
+  and `CTA` have quotas and costs. The abort-on-failure behaviour exists to avoid
+  saving English text as if it were a translation.
 - Automatic translation always needs a review pass.
 - The Spanish polish rules are Spanish-specific. Other target languages receive
   only language-neutral spacing and punctuation cleanup.
+
+---
+
+## Responsible use
+
+- The default `GT` engine uses an **unofficial Google endpoint**. Automated use
+  may conflict with Google's terms of service. Use `CTA`, `DLA` or a self-hosted
+  `LT` instance if you need a supported setup.
+- Subtitle text is sent to the selected service over the network. Do not process
+  confidential material.
+- The MKV files and their subtitles are copyrighted. Translating creates
+  derivative material; do not redistribute translated subtitles or muxed videos
+  without permission from the rights holders.
+- The software is provided "as is", under the MIT license, without warranty.
+
+Read [`DISCLAIMER.md`](DISCLAIMER.md) for the full notice.
 
 ---
 

@@ -14,6 +14,8 @@ respaldo_srt/
 *.bak
 *.tmp
 *.log
+.env
+.env.*
 
 # Python
 __pycache__/

@@ -30,6 +30,16 @@ python mkv2subs.py VIDEO [options]
 | `--max-failures N` | integer | `6` | Abort after N consecutive API failures. `0` never aborts. |
 | `-h`, `--help` | flag | - | Show help and exit. |
 
+## Environment variables
+
+| Variable | Values | Default | Description |
+|---|---|---|---|
+| `TRANSLATE_ENGINE` | `GT`, `LT`, `DLA`, `CTA` | `GT` | Translation service. |
+| `TRANSLATE_API_KEY` | key | empty | Required for `DLA` and `CTA`; optional for `LT`. |
+| `TRANSLATE_URL` | URL | engine default | Override the service URL. |
+
+See [../translation-engines.md](../translation-engines.md).
+
 ## Examples
 
 Basic run, languages from `languages.txt`:
@@ -79,6 +89,19 @@ Tolerant mode (keep failed lines in the source language):
 
 ```bash
 python mkv2subs.py "Episode 01.mkv" --max-failures 0
+```
+
+Use DeepL or Google Cloud Translation:
+
+```bash
+TRANSLATE_ENGINE=DLA TRANSLATE_API_KEY=your-key python mkv2subs.py "Episode 01.mkv"
+TRANSLATE_ENGINE=CTA TRANSLATE_API_KEY=your-key python mkv2subs.py "Episode 01.mkv"
+```
+
+Self-hosted LibreTranslate:
+
+```bash
+TRANSLATE_ENGINE=LT TRANSLATE_URL=http://127.0.0.1:5000/translate python mkv2subs.py "Episode 01.mkv"
 ```
 
 ## What it does
@@ -146,7 +169,8 @@ With `-o custom.srt`, the SRT uses that path and the ASS uses the same stem with
 ## Notes
 
 - Only text subtitle tracks are supported (ASS, SSA, SRT, mov_text).
-- The public Google Translate endpoint needs no key but can rate-limit.
+- The default `GT` endpoint needs no key but can rate-limit; `DLA` and `CTA`
+  need `TRANSLATE_API_KEY`.
 - `--max-failures 0` is the old tolerant mode: failed lines keep the source
   text. The default aborts instead, so an untranslated file is never saved as if
   it were the translation.

@@ -120,6 +120,18 @@ A translation already exists (`<name>.*.srt`). Use:
 process_all.cmd --force
 ```
 
+## A track is tagged with the wrong language
+
+Some releases tag tracks incorrectly. `--list-tracks` shows the title and the
+language tag, but only playing the track tells you what it really contains. If
+`--lang` picks the wrong one, select it by number or title:
+
+```bash
+python mkv2subs.py "Episode.mkv" --list-tracks
+python mkv2subs.py "Episode.mkv" --stream 25 --lang chi --to es
+python mkv2subs.py "Episode.mkv" --track-title "Chinese(Simplified)" --lang chi --to es
+```
+
 ## The batch processes its own muxed files
 
 The batch skips the common language suffixes (`es`, `en`, `pt`, `zh`, ...) when

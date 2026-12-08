@@ -91,6 +91,17 @@ python mkv2subs.py "video.mkv" --lang zh --to es
 
 Remember that the glossary must then use Chinese source terms.
 
+## Mislabeled tracks
+
+Some releases store the wrong language tag or a misleading title. If the tag says
+`chi` but the text is Korean, the tag cannot be trusted: check `--list-tracks`,
+then choose the real track with `--stream N` and pass the language that actually
+matches its content:
+
+```bash
+python mkv2subs.py "video.mkv" --stream 25 --lang zh --to es
+```
+
 ## Image subtitles
 
 Only text subtitle tracks are supported:

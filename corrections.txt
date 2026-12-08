@@ -1,0 +1,20 @@
+# ===========================================================================
+#  CORRECTIONS
+# ===========================================================================
+#  Fine-tuning rules, one per line, in this form:
+#
+#      wrong text => correct text
+#
+#  They are applied to the translated text, before and after the glossary.
+#  Use them for repeated mistakes that the glossary cannot fix: word order,
+#  a wrong gender, a bad literal translation, punctuation, etc.
+#
+#  Lines starting with # are ignored. Matching is literal (not a regex) and
+#  case-sensitive.
+#
+#  Examples:
+#
+#  el Long Haochen => Long Haochen
+#  los Seis Pasos => las Seis Etapas
+#  Eran salvado => Estamos a salvo
+# ===========================================================================

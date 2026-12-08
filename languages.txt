@@ -1,0 +1,34 @@
+# ===========================================================================
+#  SERIES LANGUAGES
+# ===========================================================================
+#  source = language of the subtitle track inside the MKV.
+#  target = language you want to translate into.
+#
+#  Accepted forms: 2-letter code, 3-letter code, or English/Spanish name.
+#      en / eng / English / ingles
+#      es / spa / Spanish / espanol / castellano
+#      zh / chi / Chinese / chino / Mandarin
+#      ja / jpn / Japanese / japones
+#      pt / por / Portuguese / portugues
+#      ko / kor / Korean / coreano
+#      fr / fre / fra / French / frances
+#      de / ger / deu / German / aleman
+#      it / ita / Italian / italiano
+#      ru / rus / Russian / ruso
+#      ar / ara / Arabic / arabe
+#      th / tha / Thai / tailandes
+#      vi / vie / Vietnamese / vietnamita
+#      id / ind / Indonesian / indonesio
+#      ms / may / msa / Malay / malayo
+#      tr / tur / Turkish / turco
+#      hi / hin / Hindi
+#      nl / dut / nld / Dutch / neerlandes
+#      pl / pol / Polish / polaco
+#      uk / ukr / Ukrainian / ucraniano
+#
+#  The --lang and --to command-line options override this file.
+#  The output suffix comes from the target: .es, .pt, .en, .zh ...
+# ===========================================================================
+
+source = en
+target = es

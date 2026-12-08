@@ -1,0 +1,168 @@
+# Troubleshooting
+
+## `python` is not recognised
+
+Python is not installed or not in `PATH`.
+
+- Install Python from <https://www.python.org/downloads/>.
+- On Windows, tick **Add Python to PATH**.
+- Try `py --version`. If that works, use `py` instead of `python`.
+- In the `.cmd` files, replace `python` with `py`.
+
+## `ffmpeg not found`
+
+The toolkit could not find ffmpeg.
+
+1. Install ffmpeg and add it to `PATH`.
+2. Or set the full path:
+
+   ```bat
+   set FFMPEG=C:\ffmpeg\bin\ffmpeg.exe
+   ```
+
+3. Or install the Python package:
+
+   ```bash
+   python -m pip install imageio-ffmpeg
+   ```
+
+## `The file has no subtitle tracks.`
+
+The MKV does not contain a text subtitle track.
+
+- Check with `--list-tracks`.
+- If the only subtitles are burned into the video, there is nothing to extract.
+- If the subtitles are image-based (PGS, VobSub), OCR would be required; this
+  toolkit does not do OCR.
+
+## `No dialogue text found in the subtitle (only drawings/effects).`
+
+The chosen track contains only signs, drawings or empty cues.
+
+- Run `--list-tracks` to see all tracks.
+- Choose the dialogue track with `--stream N` or `--track-title TEXT`.
+
+## The wrong track was chosen
+
+Use `--list-tracks`, then:
+
+```bash
+python mkv2subs.py "video.mkv" --stream 2
+```
+
+or:
+
+```bash
+python mkv2subs.py "video.mkv" --track-title "English"
+```
+
+See [track-selection.md](track-selection.md).
+
+## Translation stops with exit code `3`
+
+Google Translate stopped responding or rate-limited the requests.
+
+- Wait a few minutes and run again.
+- Finished episodes are kept; the batch skips them.
+- Reduce concurrency: `--workers 1`.
+- Increase retries: `--retries 6`.
+- Only if you accept untranslated lines: `--max-failures 0`.
+
+No partial SRT is written when the run aborts.
+
+## Names are translated or changed
+
+1. Add the names to `names.txt`.
+2. Add important terms to `glossary.txt`.
+3. Run:
+
+   ```bash
+   python reapply_glossary.py
+   ```
+
+No new translation is needed.
+
+## The translation covers the Chinese hardsub
+
+You are watching the `.srt`. The `.srt` does not store position.
+
+Watch the `.ass` file, or create a muxed MKV:
+
+```bash
+python mkv2subs.py "video.mkv" --mux
+```
+
+## The `.ass` file is missing
+
+Rebuild it from the existing SRT:
+
+```bash
+python convert_to_ass.py
+```
+
+Use `--force` to rebuild ones that already exist.
+
+## The output suffix is not what I expected
+
+The suffix comes from the target language:
+
+- `--to es` -> `.es.srt`
+- `--to pt` -> `.pt.srt`
+- `--to zh` -> `.zh.srt`
+
+Check `languages.txt` too; `target = pt` produces `.pt` files.
+
+## The batch skips every video
+
+A translation already exists (`<name>.*.srt`). Use:
+
+```bat
+process_all.cmd --force
+```
+
+## The batch processes its own muxed files
+
+The batch skips the common language suffixes (`es`, `en`, `pt`, `zh`, ...).
+If you used an unusual target code, rename the muxed files or move them out of
+the folder before running the batch.
+
+## Text is garbled in the console
+
+The scripts force UTF-8 output. If your terminal still shows `?` or boxes:
+
+- Use Windows Terminal or PowerShell 7.
+- Run `chcp 65001` before the command.
+- The files themselves are written as UTF-8; open them in a UTF-8 capable
+  editor or player.
+
+## `corrections.txt` does not apply
+
+- Matching is literal and case-sensitive.
+- Check that the file is named `corrections.txt` or `correcciones.txt`.
+- Check that it is in the video folder or the script folder.
+- Run `reapply_glossary.py` after editing it.
+
+## The glossary does not apply
+
+- Format is `Original = Translation`, one per line.
+- Matching is case-insensitive, but the term must appear as a whole word.
+- Longer terms are applied first.
+- Run `reapply_glossary.py` to apply it to existing SRT files.
+
+## Everything works but the translation quality is poor
+
+Automatic translation is not perfect.
+
+- Add a good glossary.
+- Translate one episode, review it, and add corrections.
+- Keep sentences whole; do not split cues manually before translating.
+- Use `--workers 1` if you suspect rate limiting is causing truncated replies.
+
+## Still stuck
+
+Open an issue with:
+
+- the command you ran
+- the full console output
+- the output of `python mkv2subs.py "video.mkv" --list-tracks`
+- your Python version (`python --version`) and ffmpeg version (`ffmpeg -version`)

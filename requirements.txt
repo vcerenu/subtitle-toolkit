@@ -1,0 +1,2 @@
+# Optional: only needed when ffmpeg is not installed on the system.
+imageio-ffmpeg>=0.4.9

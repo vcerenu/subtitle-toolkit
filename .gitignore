@@ -1,0 +1,38 @@
+# Media and generated subtitles
+*.mkv
+*.mp4
+*.avi
+*.m4v
+*.srt
+*.ass
+*.ssa
+*.vtt
+
+# Backups and temporary files
+srt_backup/
+respaldo_srt/
+*.bak
+*.tmp
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archives
+*.zip
+*.7z
+*.rar

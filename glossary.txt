@@ -1,0 +1,28 @@
+# ===========================================================================
+#  GLOSSARY
+# ===========================================================================
+#  One term per line, in this form:
+#
+#      Original = Translation
+#
+#  The left side is what appears in the source subtitle. The right side is
+#  what should appear in the translation. Matching is case-insensitive.
+#
+#  Use it for character names, sects, techniques, places, ranks, items and
+#  any made-up term that a machine translation would otherwise mangle.
+#
+#  Lines starting with # are ignored. Empty lines are ignored.
+#  Longer terms are matched before shorter ones.
+#
+#  Examples (uncomment and adapt):
+#
+#  Long Haochen = Long Haochen
+#  Cai'er = Cai'er
+#  Burning Legion = Legion Ardiente
+#  Temple of the Assassins = Templo de los Asesinos
+#  Divine Throne = Trono Divino
+#
+#  Tip: if a name must stay exactly as written, put the same text on both
+#  sides. The glossary protects it with a placeholder so Google cannot
+#  translate it.
+# ===========================================================================

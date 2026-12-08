@@ -331,7 +331,8 @@ process_all.cmd [--force] [--mux] [--lang X] [--to Y] [other mkv2subs options]
 Behaviour:
 
 - A video is skipped when **any** `<name>.*.srt` already exists.
-- Videos created by `--mux` (`name.es.mkv`, `name.pt.mkv`, ...) are skipped.
+- Videos created by `--mux` (`name.es.mkv`, `name.pt.mkv`, ...) are skipped while
+  the original `name.mkv` is still next to them.
 - On translation API failure it stops the batch and keeps finished episodes.
 - At the end it prints how many were found, processed, skipped and failed.
 
@@ -598,7 +599,8 @@ Rules:
 
 - Any `<name>.*.srt` counts as an existing translation. The video is skipped
   unless `--force` is used.
-- Muxed outputs (`<name>.es.mkv`, `<name>.pt.mkv`, ...) are skipped.
+- Muxed outputs (`<name>.es.mkv`, `<name>.pt.mkv`, ...) are skipped while the
+  original `<name>.mkv` is still in the folder.
 - The batch first creates missing `.ass` files for existing SRT files.
 - If the translation API stops responding, the batch stops, keeps finished
   episodes and tells you to run it again later.

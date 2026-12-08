@@ -89,10 +89,15 @@ set "NAME=%~n1"
 set "FULLNAME=%~nx1"
 
 rem Skip MKVs created by this script (name.es.mkv, name.pt.mkv, ...).
+rem Only skip when the original video (name.mkv) still exists next to it.
 set "LASTEXT="
-for %%A in ("%~dpn1") do set "LASTEXT=%%~xA"
+set "BASEVIDEO="
+for %%A in ("%~dpn1") do (
+    set "LASTEXT=%%~xA"
+    set "BASEVIDEO=%%~dpnA.mkv"
+)
 for %%L in (es en pt zh ja ko fr de it ru ar th vi id ms tr hi nl pl uk) do (
-    if /i "!LASTEXT!"==".%%L" exit /b 0
+    if /i "!LASTEXT!"==".%%L" if exist "!BASEVIDEO!" exit /b 0
 )
 
 set /a TOTAL+=1

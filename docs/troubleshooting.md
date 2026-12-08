@@ -122,9 +122,10 @@ process_all.cmd --force
 
 ## The batch processes its own muxed files
 
-The batch skips the common language suffixes (`es`, `en`, `pt`, `zh`, ...).
-If you used an unusual target code, rename the muxed files or move them out of
-the folder before running the batch.
+The batch skips the common language suffixes (`es`, `en`, `pt`, `zh`, ...) when
+the original `<name>.mkv` is still in the folder. If you used an unusual target
+code, rename the muxed files or move them out of the folder before running the
+batch.
 
 ## Text is garbled in the console
 

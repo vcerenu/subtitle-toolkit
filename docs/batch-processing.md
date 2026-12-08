@@ -45,7 +45,10 @@ Episode 01.pt.mkv
 ```
 
 The batch recognises the common language suffixes and skips them, so it does not
-try to translate its own output.
+try to translate its own output. To avoid skipping an original file that happens
+to end in a language code (`Show.EN.mkv`, `Show.PT.mkv`), the skip only applies
+when the base video (`Episode 01.mkv`) is still next to the muxed file. If you
+deleted the original, the muxed file is processed normally.
 
 ## Missing `.ass` files
 

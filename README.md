@@ -1,20 +1,25 @@
 # Subtitle Toolkit
 
-Create a translated subtitle from the subtitle track that is already embedded in
-an MKV, and keep the original style and position so the translation sits **below
-the burned-in text** instead of covering it.
+Extract the subtitle track of a video, translate it, and get a translated
+subtitle back: as a standalone file or embedded in a new MKV.
 
-The toolkit was built for Chinese animated series that ship with an English
-soft-subtitle track placed under a burned-in Chinese hardsub, but it works with
-any series and any source/target language supported by the selected translation
-engine.
+The toolkit reads the subtitle track already inside the video, translates the
+dialogue with the engine you choose, and writes:
+
+- `<video>.<target>.srt` - translated text and timings.
+- `<video>.<target>.ass` - the same translation with the original subtitle
+  formatting.
+- `<video>.<target>.mkv` - optional, with the translated subtitle embedded.
+
+It works with any series and any source/target language that the selected
+translation engine supports.
 
 ---
 
 ## Table of contents
 
 - [What it does](#what-it-does)
-- [Why the `.ass` file matters](#why-the-ass-file-matters)
+- [Output formats](#output-formats)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -60,9 +65,9 @@ For every MKV it:
 6. Applies your correction rules.
 7. Writes:
    - `<video>.<target>.srt` - plain translated text.
-   - `<video>.<target>.ass` - the same text with the style and position of the
-     original subtitle.
-8. Optionally muxes the `.ass` into a new MKV.
+   - `<video>.<target>.ass` - the same text with the original subtitle
+     formatting.
+8. Optionally embeds the `.ass` into a new MKV.
 
 Example:
 
@@ -75,19 +80,27 @@ Episode 01.mkv
 
 ---
 
-## Why the `.ass` file matters
+## Output formats
 
-An `.srt` file only stores text and timings. The player decides where to draw it.
-If the video has burned-in Chinese subtitles near the bottom, a plain `.srt` is
-usually drawn over them.
+The translation is written in two subtitle formats:
 
-An `.ass` file stores style, font size, margins and alignment. This toolkit
-copies the header and dialogue style from the **original** subtitle track, so the
-translation appears in the same place the original English subtitle did: just
-below the Chinese hardsub.
+- **`.srt`** - the most portable one: numbered cues with timings and text. It
+  stores no styling, so the player chooses the font and the position.
+- **`.ass`** - the same cues plus the formatting of the original track. The
+  toolkit copies the `[Script Info]` and `[V4+ Styles]` header (resolution,
+  fonts, sizes, colours, margins, alignment) and writes the translated dialogue
+  with the style most used by the original lines.
 
-**Watch the `.ass` file, not the `.srt`.** If you mux, watch the generated
-`<video>.<target>.mkv`.
+Reusing the source styles is what keeps the translation looking like the original
+subtitle and appearing in the same place: same alignment, same margins, same
+font. That is useful whenever the original subtitle had a deliberate position
+(for example, under burned-in text), but it is simply how the `.ass` output
+works, not something the tool requires.
+
+When the source track has no style information (an SRT track, for example), a
+neutral style sized to the video is generated.
+
+With `--mux`, the `.ass` is embedded in the new MKV and keeps its formatting.
 
 ---
 
@@ -158,7 +171,8 @@ On Windows you can simply double-click `process_all.cmd` or drag an MKV onto
    process_all.cmd
    ```
 
-8. Watch `Episode 01.es.ass` (or `Episode 01.es.mkv` if you used `--mux`).
+8. Open `Episode 01.es.ass` (or `Episode 01.es.mkv` if you used `--mux`) and
+   check a few lines.
 
 The glossary and the names list are what separate a good translation from one
 with renamed characters. See [`docs/configuration.md`](docs/configuration.md).
@@ -260,8 +274,9 @@ languages only receive language-neutral cleanup.
 ### 8. Write
 
 - `.srt` with the translated text.
-- `.ass` with the original header and the most-used dialogue style.
-- `.mkv` (optional) with the new subtitle muxed at the end.
+- `.ass` with the original header and dialogue style, so the translation keeps
+  the source formatting and position.
+- `.mkv` (optional) with the new subtitle embedded at the end.
 
 ---
 
@@ -619,8 +634,8 @@ More: [`docs/track-selection.md`](docs/track-selection.md).
 
 | File | Content |
 |---|---|
-| `<video>.<target>.srt` | Translated text and timings. |
-| `<video>.<target>.ass` | Same text with the original subtitle style and position. **Use this one to watch.** |
+| `<video>.<target>.srt` | Translated text and timings, no styling. |
+| `<video>.<target>.ass` | Same text with the original subtitle styles and position. |
 | `<video>.<target>.mkv` | Original video with all original tracks plus the translated subtitle, only with `--mux`. |
 | `srt_backup/` | Backup of the SRT files made by `reapply_glossary.py`. |
 
@@ -688,7 +703,7 @@ The `.cmd` launchers pause at the end so the window stays open.
 | `No dialogue text found...` | The chosen track only contains signs or drawings. Use `--list-tracks` and `--stream N`. |
 | Translation stops with exit code `3` | The service stopped responding, rate-limited or rejected the key. Wait and run again; finished episodes are kept. Use `--max-failures 0` only if you accept untranslated lines. |
 | Names are translated or changed | Add them to `names.txt` and `glossary.txt`, then run `reapply_glossary.py`. |
-| Subtitle covers the Chinese hardsub | You are watching the `.srt`. Watch the `.ass` or the muxed `.mkv`. |
+| Subtitle overlaps burned-in text | The `.srt` has no position information. Use the `.ass` output or the muxed `.mkv`, which keep the original style and position. |
 | Wrong language track chosen | Use `--list-tracks`, then `--stream N` or `--track-title TEXT`. |
 | Output suffix is not what I expected | The suffix comes from `--to`: `--to es` -> `.es`, `--to pt` -> `.pt`. |
 | Batch skips everything | Translations already exist. Use `--force`. |
@@ -705,8 +720,10 @@ Yes. Set `source = zh` (or `--lang zh`). The glossary must then use Chinese
 source terms.
 
 **Does it keep the original styling?**
-Yes. The `.ass` header and dialogue style are copied from the original subtitle
-track. If the original is SRT, a fallback style sized to the video is generated.
+Yes. The `.ass` copies the source track's header (fonts, colours, sizes, margins,
+alignment) and writes the translation with the style most used by the original
+dialogue. If the source track is SRT, a fallback style sized to the video is
+generated.
 
 **Can I translate to a language not in the table?**
 Any ISO code is passed through. If the engine supports it, it works; if not, the run

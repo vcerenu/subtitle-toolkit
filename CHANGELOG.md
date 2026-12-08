@@ -19,6 +19,9 @@
 
 - New `docs/translation-engines.md` with setup for every engine.
 - New `DISCLAIMER.md` covering service terms and content copyright.
+- README rewritten around the general workflow: extract, translate, write a new
+  subtitle or embed it in an MKV. The ASS output is described as a format feature
+  (it keeps the original styles and position), not as the purpose of the tool.
 - README, options reference, FAQ and troubleshooting updated.
 
 ### Batch

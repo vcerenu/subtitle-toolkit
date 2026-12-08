@@ -11,12 +11,15 @@ Yes. The `.ass` header and the most-used dialogue style are copied from the
 original subtitle track. If the original is SRT (no style), a fallback style is
 generated with the size and position of the video.
 
-## Why is the `.ass` file better than the `.srt`?
+## What is the difference between the `.srt` and the `.ass`?
 
-The `.srt` only stores text and timing. The player chooses the position, usually
-near the bottom, which can cover burned-in Chinese subtitles. The `.ass` stores
-the original margins and alignment, so the translation sits where the original
-subtitle was.
+Both contain the same translated text and timings. The `.srt` is the most
+portable: it stores no styling, so the player chooses the font and the position.
+The `.ass` also carries the original track's styles, margins and alignment, so
+the translation looks like the original subtitle and appears in the same place.
+
+Use the `.srt` when compatibility matters, and the `.ass` when you want to keep
+the original look.
 
 ## Can I translate to a language that is not in the table?
 

@@ -112,11 +112,10 @@ typos. See [`translation-engines.md`](translation-engines.md).
 
 No new translation is needed.
 
-## The translation covers the Chinese hardsub
+## The translation overlaps burned-in text
 
-You are watching the `.srt`. The `.srt` does not store position.
-
-Watch the `.ass` file, or create a muxed MKV:
+You are watching the `.srt`, which stores no position. Open the `.ass` output, or
+create a muxed MKV; both keep the original style and position:
 
 ```bash
 python mkv2subs.py "video.mkv" --mux

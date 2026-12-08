@@ -19,6 +19,7 @@ any series and any source/target language supported by Google Translate.
 - [Quick start](#quick-start)
 - [Repository layout](#repository-layout)
 - [How it works](#how-it-works)
+- [Options reference](docs/options-reference.md)
 - [Command reference](#command-reference)
   - [`mkv2subs.py`](#mkv2subspy)
   - [`process_all.cmd`](#process_allcmd)
@@ -179,6 +180,7 @@ subtitle-toolkit/
 ├── README.md                This file.
 └── docs/
     ├── README.md            Documentation index.
+    ├── options-reference.md Every option and accepted value in one page.
     ├── installation.md      Install Python, ffmpeg and the toolkit.
     ├── configuration.md     All configuration files and precedence.
     ├── languages.md         Full language table and examples.

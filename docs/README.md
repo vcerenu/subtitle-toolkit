@@ -6,6 +6,7 @@ start. These pages go deeper.
 | Page | What it covers |
 |---|---|
 | [`installation.md`](installation.md) | Python, ffmpeg, optional dependencies, first run. |
+| [`options-reference.md`](options-reference.md) | Every option and accepted value on one page. |
 | [`configuration.md`](configuration.md) | `languages.txt`, `glossary.txt`, `names.txt`, `corrections.txt`, lookup order and precedence. |
 | [`languages.md`](languages.md) | Every accepted language code and name, output suffixes, examples. |
 | [`track-selection.md`](track-selection.md) | How the subtitle track is chosen, `--stream`, `--track-title`, multiple tracks. |

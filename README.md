@@ -88,14 +88,17 @@ The translation is written in two subtitle formats:
   stores no styling, so the player chooses the font and the position.
 - **`.ass`** - the same cues plus the formatting of the original track. The
   toolkit copies the `[Script Info]` and `[V4+ Styles]` header (resolution,
-  fonts, sizes, colours, margins, alignment) and writes the translated dialogue
-  with the style most used by the original lines.
+  fonts, sizes, colours, margins, alignment) and, line by line, reuses the
+  style, the margins and the leading formatting tags (italics, top/bottom
+  alignment, position) of the original cue.
 
-Reusing the source styles is what keeps the translation looking like the original
-subtitle and appearing in the same place: same alignment, same margins, same
-font. That is useful whenever the original subtitle had a deliberate position
-(for example, under burned-in text), but it is simply how the `.ass` output
-works, not something the tool requires.
+That is what keeps each translated line looking and sitting where the original
+one did. It is useful whenever the source subtitle had a deliberate format or
+position (for example, under burned-in text), but it is simply how the `.ass`
+output works, not something the tool requires.
+
+Tags that appear in the middle of a line are dropped, because the translated
+word order changes; the line keeps its style and margins.
 
 When the source track has no style information (an SRT track, for example), a
 neutral style sized to the video is generated.
@@ -274,8 +277,8 @@ languages only receive language-neutral cleanup.
 ### 8. Write
 
 - `.srt` with the translated text.
-- `.ass` with the original header and dialogue style, so the translation keeps
-  the source formatting and position.
+- `.ass` with the original header and, per line, its style, margins and
+  position tags, so the translation keeps the source formatting.
 - `.mkv` (optional) with the new subtitle embedded at the end.
 
 ---
@@ -721,9 +724,9 @@ source terms.
 
 **Does it keep the original styling?**
 Yes. The `.ass` copies the source track's header (fonts, colours, sizes, margins,
-alignment) and writes the translation with the style most used by the original
-dialogue. If the source track is SRT, a fallback style sized to the video is
-generated.
+alignment) and, for each line, reuses the style, margins and leading formatting
+tags of the original cue (italics, top/bottom alignment, position). If the source
+track is SRT, a fallback style sized to the video is generated.
 
 **Can I translate to a language not in the table?**
 Any ISO code is passed through. If the engine supports it, it works; if not, the run

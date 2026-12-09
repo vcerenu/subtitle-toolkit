@@ -115,9 +115,10 @@ def main():
         if ass.is_file():
             header = mkv2subs.read_ass_header(ass)
             style = mkv2subs.pick_dialogue_style(ass)
+            layout = mkv2subs.ass_layout(ass)
         else:
-            header, style = "", "Default"
-        mkv2subs.write_ass(ass, new_rows, header, style)
+            header, style, layout = "", "Default", {}
+        mkv2subs.write_ass(ass, new_rows, header, style, layout)
 
         print(f"OK  {srt.name}  ({len(new_rows)} lines, {changed} changed)")
         changed_total += changed

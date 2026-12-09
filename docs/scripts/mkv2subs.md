@@ -1,7 +1,8 @@
 # `mkv2subs.py`
 
 Main engine. Reads the subtitle track inside an MKV, translates it, and writes a
-translated SRT plus an ASS that keeps the original style and position.
+translated SRT plus an ASS that keeps the original formatting (header and, per
+line, style, margins and position tags).
 
 ## Synopsis
 
@@ -118,7 +119,8 @@ TRANSLATE_ENGINE=LT TRANSLATE_URL=http://127.0.0.1:5000/translate python mkv2sub
 9. Translates sentence by sentence with retries.
 10. Restores terms, applies corrections and polishes punctuation.
 11. Writes the SRT.
-12. Writes the ASS with the original header and dialogue style.
+12. Writes the ASS with the original header and, per line, its style, margins and
+    leading tags.
 13. Optionally muxes the ASS into a new MKV.
 
 ## Track selection

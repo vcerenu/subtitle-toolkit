@@ -863,6 +863,51 @@ def read_ass_header(path):
     return raw[:idx] if idx != -1 else ""
 
 
+def ass_layout(path):
+    """Per-cue ASS formatting, keyed by (start ms, end ms).
+
+    Returns {key: (style, name, marginL, marginR, marginV, effect, lead_tags)}
+    so every translated line can reuse the style, margins and leading override
+    tags ({\\i1}, {\\an8}, ...) of the cue it came from.
+    """
+    raw = Path(path).read_text(encoding="utf-8-sig", errors="replace")
+    if "[Events]" not in raw:
+        return {}
+    fields = []
+    layout = {}
+    for line in raw.split("[Events]", 1)[1].splitlines():
+        if line.lower().startswith("format:"):
+            fields = [f.strip().lower() for f in line.split(":", 1)[1].split(",")]
+            continue
+        if not line.startswith("Dialogue:") or not fields:
+            continue
+        parts = line.split(":", 1)[1].lstrip().split(",", len(fields) - 1)
+        if len(parts) < len(fields):
+            continue
+        ev = dict(zip(fields, parts))
+        style = ev.get("style", "").strip()
+        if not style or SKIP_STYLE_RE.match(style):
+            continue
+        m = re.match(r"^((?:\{[^}]*\})+)", ev.get("text", ""))
+        tags = m.group(1) if m else ""
+        tags = tags.replace("\r", "").replace("\n", "")
+        try:
+            key = (ms(ass_time_to_srt(ev.get("start") or "0:00:00.00")),
+                   ms(ass_time_to_srt(ev.get("end") or "0:00:00.00")))
+        except ValueError:
+            continue
+        layout[key] = (
+            style,
+            ev.get("name", "").strip(),
+            (ev.get("marginl", "0") or "0").strip(),
+            (ev.get("marginr", "0") or "0").strip(),
+            (ev.get("marginv", "0") or "0").strip(),
+            (ev.get("effect", "") or "").strip(),
+            tags,
+        )
+    return layout
+
+
 def pick_dialogue_style(path):
     """Style used by the most dialogue lines (usually 'Default')."""
     raw = Path(path).read_text(encoding="utf-8-sig", errors="replace")
@@ -910,11 +955,17 @@ def ass_header_fallback(width, height, style="Default"):
     )
 
 
-def write_ass(path, rows, header=None, style="Default"):
-    """Write an ASS keeping the style/position of the original subtitle."""
+def write_ass(path, rows, header=None, style="Default", layout=None):
+    """Write an ASS reusing the original styles and per-cue formatting.
+
+    ``layout`` comes from :func:`ass_layout`: when a translated line matches the
+    timing of an original cue, its style, margins, effect and leading override
+    tags are reused.
+    """
     if not header or "[V4+ Styles]" not in header:
         header = ass_header_fallback(1920, 1080, style)
     header = header.split("[Events]")[0].rstrip() + "\n\n"
+    layout = layout or {}
     with open(path, "w", encoding="utf-8-sig", newline="\r\n") as f:
         f.write(header)
         f.write("[Events]\n")
@@ -924,9 +975,11 @@ def write_ass(path, rows, header=None, style="Default"):
             text = text.replace("\r\n", "\n").replace("\r", "\n")
             text = text.replace("{", "(").replace("}", ")")
             text = "\\N".join(part.strip() for part in text.split("\n"))
+            cue_style, name, ml, mr, mv, effect, tags = layout.get(
+                (ms(start), ms(end)), (style, "", "0", "0", "0", "", ""))
             f.write(
                 f"Dialogue: 0,{srt_to_ass_time(start)},{srt_to_ass_time(end)},"
-                f"{style},,0,0,0,,{text}\n"
+                f"{cue_style},{name},{ml},{mr},{mv},{effect},{tags}{text}\n"
             )
 
 
@@ -1459,6 +1512,7 @@ def main():
 
     ass_header = ""
     dialogue_style = "Default"
+    cue_layout = {}
     with tempfile.TemporaryDirectory() as td:
         if chosen["codec"] in ("ass", "ssa", "mov_text", "txt", "text"):
             tmp = Path(td) / "sub.ass" if chosen["codec"] in ("ass", "ssa") else Path(td) / "sub.srt"
@@ -1469,6 +1523,7 @@ def main():
             if fmt == "ass":
                 ass_header = read_ass_header(tmp)
                 dialogue_style = pick_dialogue_style(tmp)
+                cue_layout = ass_layout(tmp)
         else:
             tmp = Path(td) / "sub.srt"
             run([ffmpeg, "-y", "-v", "error", "-i", str(video), "-map", f"0:{chosen['index']}",
@@ -1529,13 +1584,13 @@ def main():
     write_srt(out_srt, rows)
     print(f"OK -> {out_srt}")
 
-    # ASS with the same style/position as the original subtitle.
+    # ASS with the same styles/position as the original subtitle, line by line.
     # Use this one so it does not overlap the burned-in Chinese text.
     out_ass = out_srt.with_suffix(".ass")
     if not ass_header:
         w, h = probe_video_size(ffmpeg, str(video))
         ass_header = ass_header_fallback(w, h, dialogue_style)
-    write_ass(out_ass, rows, ass_header, dialogue_style)
+    write_ass(out_ass, rows, ass_header, dialogue_style, cue_layout)
     print(f"OK -> {out_ass}")
 
     if args.mux:

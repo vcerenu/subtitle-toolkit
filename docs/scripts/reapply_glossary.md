@@ -67,8 +67,8 @@ For every `*<suffix>.srt` in the folder:
    target is Spanish).
 6. Applies the glossary again, because reordering can expose source words.
 7. Writes the SRT.
-8. Regenerates the ASS with the existing header/style, or a fallback style if
-   the ASS does not exist yet.
+8. Regenerates the ASS with the existing header and per-line style, margins and
+   leading tags, or a fallback style if the ASS does not exist yet.
 
 Before modifying an SRT, a copy is saved in `srt_backup/` (unless
 `--no-backup`).

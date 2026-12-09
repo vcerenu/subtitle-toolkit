@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 - 2026-12-09
+
+### Output
+
+- The generated `.ass` now reuses the formatting of each original cue: style
+  name, `MarginL`/`MarginR`/`MarginV`, effect and the leading override tags
+  (`{\i1}`, `{\an8}`, `{\pos(...)}`, ...). Previously every line was written
+  with one shared dialogue style, so italics and per-line positions were lost.
+- `reapply_glossary.py` and `convert_to_ass.py` keep the per-line layout too.
+- Tags found in the middle of a line are still dropped, because the translated
+  word order changes; the line keeps its style and margins.
+
+### Documentation
+
+- README: the `.ass` output is described as a format feature, with the per-line
+  formatting it preserves and what it does not.
+
 ## 1.1.0 - 2026-12-08
 
 ### Translation engines

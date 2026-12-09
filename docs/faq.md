@@ -7,9 +7,10 @@ must then use Chinese source terms.
 
 ## Does it keep the original subtitle style?
 
-Yes. The `.ass` header and the most-used dialogue style are copied from the
-original subtitle track. If the original is SRT (no style), a fallback style is
-generated with the size and position of the video.
+Yes. The `.ass` header is copied from the original subtitle track, and every
+translated line reuses the style, margins and leading formatting tags of the
+original cue. If the original is SRT (no style), a fallback style is generated
+with the size and position of the video.
 
 ## What is the difference between the `.srt` and the `.ass`?
 

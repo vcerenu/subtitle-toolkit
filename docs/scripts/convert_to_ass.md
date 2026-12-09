@@ -1,7 +1,8 @@
 # `convert_to_ass.py`
 
-Rebuilds `.ass` files from existing `.srt` files using the style and position of
-the original subtitle track in the MKV. The text is not modified.
+Rebuilds `.ass` files from existing `.srt` files using the styles, margins and
+per-line formatting of the original subtitle track in the MKV. The text is not
+modified.
 
 Use it when:
 
@@ -72,8 +73,8 @@ For each `*<suffix>.srt`:
 3. Chooses a track with the same rules as `mkv2subs.py` (stream, title, language,
    dialogue preference).
 4. Extracts the track to a temporary ASS.
-5. Reads its header and most-used dialogue style.
-6. Writes `<name>.<suffix>.ass` with the SRT text and that style.
+5. Reads its header and the per-cue layout (style, margins, leading tags).
+6. Writes `<name>.<suffix>.ass` with the SRT text and that layout.
 
 ## Output
 

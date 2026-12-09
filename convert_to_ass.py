@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Convert translated .srt files to .ass using the same style and position as the
-original subtitle track inside the MKV.
-
-This keeps the translation just below the burned-in Chinese text, exactly
-where the original subtitle was, instead of overlapping it.
+Convert translated .srt files to .ass using the same styles, margins and
+per-line formatting as the original subtitle track inside the MKV.
 
 Usage:
     python convert_to_ass.py                  # the script folder
@@ -95,11 +92,12 @@ def main():
                 )
                 header = mkv2subs.read_ass_header(tmp)
                 style = mkv2subs.pick_dialogue_style(tmp)
+                layout = mkv2subs.ass_layout(tmp)
 
             rows = mkv2subs.parse_srt(srt)
             if not rows:
                 raise RuntimeError("the SRT has no dialogue lines")
-            mkv2subs.write_ass(out, rows, header, style)
+            mkv2subs.write_ass(out, rows, header, style, layout)
             print(f"OK -> {out.name}  (style {style}, {len(rows)} lines, "
                   f"track #{chosen['index']})")
             done += 1
